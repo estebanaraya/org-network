@@ -1,31 +1,32 @@
-@import url('https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400;1,700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap');
 
 :root {
-  /* Globals */
-  --font-mono: 'Space Mono', monospace;
+  --font-mono: 'Share Tech Mono', monospace;
   --transition-speed: 0.3s;
 }
 
 body.theme-dark {
   --bg-color: #050a0f;
   --text-primary: #0ff;
-  --text-secondary: #008888;
-  --node-bg: rgba(0, 255, 255, 0.05);
-  --node-border: #0ff;
-  --edge-color: rgba(0, 255, 255, 0.2);
-  --aberration-1: rgba(255, 0, 0, 0.7);
-  --aberration-2: rgba(0, 0, 255, 0.7);
+  --text-secondary: #006666;
+  --node-bg: rgba(0, 30, 40, 0.85);
+  --node-border: rgba(0, 255, 255, 0.3);
+  --node-glow: rgba(0, 255, 255, 0.15);
+  --edge-color: rgba(0, 255, 255, 0.25);
+  --aberration-1: rgba(255, 0, 80, 0.8);
+  --aberration-2: rgba(0, 150, 255, 0.8);
 }
 
 body.theme-light {
-  --bg-color: #f0f0f0;
-  --text-primary: #111;
-  --text-secondary: #555;
-  --node-bg: #fff;
-  --node-border: #111;
+  --bg-color: #e8e6df; /* Schematic paper */
+  --text-primary: #1a1a1a;
+  --text-secondary: #666;
+  --node-bg: rgba(255, 255, 255, 0.9);
+  --node-border: rgba(0, 0, 0, 0.2);
+  --node-glow: rgba(0, 0, 0, 0.05);
   --edge-color: rgba(0, 0, 0, 0.2);
-  --aberration-1: rgba(255, 0, 0, 0.3);
-  --aberration-2: rgba(0, 255, 255, 0.3);
+  --aberration-1: rgba(255, 0, 0, 0.5);
+  --aberration-2: rgba(0, 0, 255, 0.5);
 }
 
 * {
@@ -57,7 +58,6 @@ body {
   text-transform: uppercase;
   transition: all var(--transition-speed);
 }
-
 #theme-toggle:hover {
   background: var(--text-primary);
   color: var(--bg-color);
@@ -69,41 +69,154 @@ body {
   left: 0;
   width: 100vw;
   height: 100vh;
-  cursor: grab;
-}
-
-#canvas:active {
-  cursor: grabbing;
+  /* Ensure CSS vars fallbacks */
+  --scale: 1;
+  --tx: 50vw;
+  --ty: 50vh;
 }
 
 #edges {
   position: absolute;
   top: 0;
   left: 0;
-  width: 100%;
-  height: 100%;
+  width: 100vw;
+  height: 100vh;
   pointer-events: none;
+  transform-origin: 0 0;
 }
 
 #edges path {
   stroke: var(--edge-color);
   stroke-width: 2px;
   fill: none;
-  transition: stroke var(--transition-speed);
+  transition: stroke var(--transition-speed), opacity var(--transition-speed);
 }
 
 #nodes {
   position: absolute;
   top: 0;
   left: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none; /* Let the canvas handle drags, but nodes handle individual interactions */
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
 }
 
-/* Chromatic Aberration Utility */
+/* 
+  RELATIONAL HOVER STATES via :has() 
+  Dims unconnected nodes organically 
+*/
+#nodes:has(.node:hover) .node:not(:hover) {
+  opacity: 0.25;
+  filter: blur(2px);
+  z-index: 1;
+}
+
+#nodes:has(.node:hover) ~ #edges path {
+  opacity: 0.1;
+}
+
+.node {
+  position: absolute;
+  pointer-events: auto; /* Re-enable pointer events for dragging/hover */
+  z-index: 2;
+  
+  /* Calculate absolute pixel position utilizing the scale vars */
+  left: calc(var(--x) * var(--scale) + var(--tx));
+  top: calc(var(--y) * var(--scale) + var(--ty));
+  transform: translate(-50%, -50%); /* Center strictly on coordinates */
+  
+  /* Expand explicit pixel dimensions via zoom factor */
+  /* Base width 140px... expands natively to trigger container queries */
+  width: calc(180px * var(--scale));
+  min-height: calc(50px * var(--scale));
+  
+  /* Container Query setup */
+  container-type: inline-size;
+  container-name: zoomNode;
+
+  padding: calc(12px * var(--scale));
+  background-color: var(--node-bg);
+  border: calc(1px * var(--scale)) solid var(--node-border);
+  box-shadow: 0 0 calc(20px * var(--scale)) var(--node-glow);
+  
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(8px * var(--scale));
+  
+  cursor: grab;
+  transition: opacity var(--transition-speed), filter var(--transition-speed), border-color 0.2s;
+  backdrop-filter: blur(4px);
+}
+
+.node:active {
+  cursor: grabbing;
+}
+
+.node:hover {
+  border-color: var(--text-primary);
+  z-index: 10;
+  box-shadow: 0 0 calc(30px * var(--scale)) var(--node-border);
+}
+
 .chromatic {
   text-shadow: 
-    1.5px 0 0 var(--aberration-1),
-    -1.5px 0 0 var(--aberration-2);
+    calc(1.5px * var(--scale)) 0 0 var(--aberration-1),
+    calc(-1.5px * var(--scale)) 0 0 var(--aberration-2);
+}
+
+.node-icon {
+  font-size: calc(24px * var(--scale));
+  line-height: 1;
+}
+
+.node-title {
+  font-size: calc(14px * var(--scale));
+  text-align: center;
+  font-weight: bold;
+  letter-spacing: calc(1px * var(--scale));
+  text-transform: uppercase;
+}
+
+/* Micro-Information hidden at macro scales */
+.node-details {
+  display: none;
+  width: 100%;
+  margin-top: calc(8px * var(--scale));
+  border-top: calc(1px * var(--scale)) dotted var(--node-border);
+  padding-top: calc(8px * var(--scale));
+  opacity: 0;
+  animation: fadeIn 0.3s forwards;
+}
+
+.section-title {
+  font-size: calc(10px * var(--scale));
+  color: var(--text-secondary);
+  margin-bottom: calc(4px * var(--scale));
+  margin-top: calc(8px * var(--scale));
+}
+
+.node-details ul {
+  margin: 0;
+  padding: 0 0 0 calc(16px * var(--scale));
+  font-size: calc(11px * var(--scale));
+  color: var(--text-primary);
+}
+
+.node-details li {
+  margin-bottom: calc(2px * var(--scale));
+}
+
+@keyframes fadeIn {
+  to { opacity: 1; }
+}
+
+/* 
+  SEMANTIC ZOOMING 
+  Only display child details when the explicitly resolved layout width exceeds 300px 
+*/
+@container zoomNode (min-width: 300px) {
+  .node-details {
+    display: block;
+  }
 }
